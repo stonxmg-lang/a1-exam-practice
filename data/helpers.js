@@ -19,3 +19,10 @@ function dict(u, tp, text, e) { return { t: 'dict', u, tp, a: text, e: e || 'Typ
 
 /* Vocabulary entry: section, word, part of speech, simple definition, example sentence */
 function W(s, w, p, d, x) { VOCAB.push({ s, w, p, d, x }); }
+
+/* Error correction: show a wrong sentence, student types the correct sentence (a = string or array of accepted answers) */
+function fix(tp, wrong, right, e) { return { t: 'fix', tp, q: 'Find the mistake. Write the correct sentence.', s: wrong, a: [].concat(right), e }; }
+/* Is the sentence correct? */
+function yn(tp, sentence, ok, e) { return { t: 'tf', tp, p: '', q: 'Is this sentence correct?  "' + sentence + '"', o: ['Correct', 'Wrong'], a: ok ? 'Correct' : 'Wrong', e }; }
+/* Matching: pairs [left, right] */
+function match(tp, pairs, e) { return { t: 'match', tp, q: 'Match each item on the left with its pair.', pairs, e }; }
