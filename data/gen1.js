@@ -123,10 +123,10 @@
     var o = OWN[i % 6], o2 = OWN[(i + 2) % 6];
     var frame = [['{O} have a ' + t + '. ___ ' + t + ' is new.', 0], ['{O} has a ' + t + '. ___ ' + t + ' is new.', 0]];
     [o, o2].forEach(function (ow, j) {
-      var be = ow[0] === 'I' ? 'have' : (/he|she/.test(ow[0]) ? 'has' : 'have');
-      var q = ow[2] + ' ' + be + ' a ' + t + '. ___ ' + t + ' is big.';
+      var be = ow[0] === 'I' ? 'have' : (/^(he|she)$/.test(ow[0]) ? 'has' : 'have');
+      var q = ow[2] + ' ' + be + ' ' + L.art(t) + '. ___ ' + t + ' is big.';
       GEN[2] = GEN[2] || []; GEN[2].push(mcq(PA, q, L.cap(ow[1]), L.take(['My', 'Your', 'His', 'Her', 'Our', 'Their'].filter(function (z) { return z !== L.cap(ow[1]); }), 3), '"' + ow[2] + '" -> "' + ow[1] + '".'));
-      GEN[2].push(gap(PA, ow[2] + ' ' + be + ' a ' + t + '. ___ ' + t + ' is very nice. (my / your / his / her / our / their)', L.cap(ow[1]), '"' + ow[2] + '" -> "' + ow[1] + '".'));
+      GEN[2].push(gap(PA, ow[2] + ' ' + be + ' ' + L.art(t) + '. ___ ' + t + ' is very nice. (my / your / his / her / our / their)', L.cap(ow[1]), '"' + ow[2] + '" -> "' + ow[1] + '".'));
     });
   });
   L.take(SUBJ, SUBJ.length).forEach(function (s) {
@@ -134,8 +134,8 @@
   });
   /* possessive adjective from named people */
   L.PEOPLE.forEach(function (p, i) { if (p.amb) return; THINGS.slice(i, i + 4).forEach(function (t) {
-    var pos = p.pron === 'she' ? 'Her' : (p.pron === 'he' ? 'His' : 'Their'), v = p.pl ? 'have' : 'has';
-    GEN[2].push(mcq(PA, p.t + ' ' + v + ' a ' + t + '. ___ ' + t + ' is old.', pos, ['My', 'Your', 'His', 'Her', 'Our', 'Their'].filter(function (z) { return z !== pos; }).slice(0, 3), '"' + p.t + '" = ' + p.pron + ', so we use "' + pos.toLowerCase() + '".'));
+    var pos = p.pron === 'she' ? 'Her' : (p.pron === 'he' ? 'His' : (p.pron === 'it' ? 'Its' : 'Their')), v = p.pl ? 'have' : 'has';
+    GEN[2].push(mcq(PA, p.t + ' ' + v + ' ' + L.art(t) + '. ___ ' + t + ' is old.', pos, ['My', 'Your', 'His', 'Her', 'Our', 'Their', 'Its'].filter(function (z) { return z !== pos; }).slice(0, 3), '"' + p.t + '" = ' + p.pron + ', so we use "' + pos.toLowerCase() + '".'));
   }); });
   /* possessive 's */
   var OWNERS = [['Ali', 'Ali\'s'], ['Sara', 'Sara\'s'], ['my mother', 'my mother\'s'], ['my father', 'my father\'s'], ['my brother', 'my brother\'s'], ['my sister', 'my sister\'s'], ['the teacher', 'the teacher\'s'], ['Mustafa', 'Mustafa\'s'], ['my friend', 'my friend\'s'], ['Omar', 'Omar\'s'], ['Lina', 'Lina\'s'], ['my uncle', 'my uncle\'s']];
@@ -170,6 +170,6 @@
   OPP.forEach(function (o) { var all = OPP.map(function (z) { return z[1]; }); GEN[2].push(mcq(DP, 'The opposite of "' + o[0] + '" is ___.', o[1], L.take(all.filter(function (z) { return z !== o[1]; }), 3), o[0] + ' - ' + o[1] + '.')); GEN[2].push(gap(DP, 'The opposite of "' + o[0] + '" is ___.', o[1], o[0] + ' - ' + o[1] + '.')); GEN[2].push(match(DP, L.take(OPP, 5).map(function (z) { return [z[0], z[1]]; }), 'Opposites.')); });
   var DESC = [['has got a beard', 'a man with a beard'], ['has got curly hair', 'hair that is not straight']];
   var HAIR = ['long', 'short', 'curly', 'straight', 'blonde', 'brown', 'black', 'grey'], EYES = ['blue', 'brown', 'green', 'black', 'grey'];
-  L.take(SUBJ.filter(function (s) { return s.s3 === true || s.t === 'They' || s.t === 'We'; }), 12).forEach(function (s) { L.take(HAIR, 3).forEach(function (h) { GEN[2].push(mcq(DP, s.t + ' ' + s.has + ' got ___ hair.', h, L.take(['tall', 'thin', 'happy', 'noisy', 'friendly', 'busy'], 3), 'We describe hair with long, short, curly, straight, blonde, brown, black or grey.')); }); });
+  L.take(SUBJ.filter(function (s) { return s.s3 === true || s.t === 'They' || s.t === 'We'; }), 12).forEach(function (s) { L.take(HAIR, 3).forEach(function (h) { GEN[2].push(mcq(DP, s.t + ' ' + s.has + ' got ___ hair.', h, L.take(['tall', 'happy', 'noisy', 'friendly', 'busy', 'funny'], 3), 'We describe hair with long, short, curly, straight, blonde, brown, black or grey.')); }); });
   L.take(SUBJ.filter(function (s) { return s.s3 === true || s.t === 'They' || s.t === 'We'; }), 12).forEach(function (s) { L.take(EYES, 2).forEach(function (h) { GEN[2].push(mcq(DP, s.t + ' ' + s.has + ' got ___ eyes.', h, L.take(['tall', 'thin', 'curly', 'long', 'funny', 'noisy', 'short'], 3), 'We describe eyes with colours: blue, brown, green, black, grey.')); }); });
 })();

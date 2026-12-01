@@ -42,10 +42,16 @@ function listenBank() {
   return LISTEN.map(function (q) { var c = Object.assign({}, q); c.id = 'l' + q.u + '-' + q.t + '-' + slug(q.a); c.label = 'Listening'; c.au = 'audio/s/' + slug(q.a) + '.mp3'; return c; });
 }
 function sections() { var s = []; VOCAB.forEach(function (v) { if (s.indexOf(v.s) < 0) s.push(v.s); }); return s; }
+var SYN = [['sick', 'ill'], ['hate', 'dislike'], ['later', 'in the future', 'future', 'soon'], ['pretty', 'beautiful', 'handsome'], ['busy', 'crowded'], ['clever', 'smart'], ['flat', 'apartment'], ['maths', 'math'], ['tired', 'sleepy'], ['kind', 'friendly', 'polite', 'generous'], ['like', 'love', 'enjoy', 'prefer'], ['stop', 'finish'], ['tomorrow', 'next week', 'next year', 'tonight'], ['pupil', 'student'], ['film', 'show'], ['trip', 'journey', 'holiday'], ['big', 'huge'], ['street', 'road'], ['cup', 'glass'], ['happy', 'excited', 'proud'], ['hurt', 'pain', 'ill'], ['coat', 'jacket', 'sweater'], ['bus', 'metro', 'train'], ['hungry', 'full'], ['sad', 'angry', 'lonely', 'worried', 'nervous']];
 function vocabQ(v, pool) {
-  var same = pool.filter(function (x) { return x.w !== v.w; });
-  var samePos = same.filter(function (x) { return x.p === v.p; });
-  var dis = pick(samePos.length >= 3 ? samePos : same, 3).map(function (x) { return x.w; });
+  var ban = {}; ban[v.w.toLowerCase()] = 1;
+  SYN.forEach(function (g) { if (g.indexOf(v.w.toLowerCase()) >= 0) g.forEach(function (x) { ban[x] = 1; }); });
+  var same = pool.filter(function (x) { return !ban[x.w.toLowerCase()]; });
+  var sec = same.filter(function (x) { return x.s === v.s && x.p === v.p; });
+  var pos = same.filter(function (x) { return x.p === v.p; });
+  var sec2 = same.filter(function (x) { return x.s === v.s; });
+  var src = sec.length >= 3 ? sec : (pos.length >= 3 ? pos : (sec2.length >= 3 ? sec2 : same));
+  var dis = pick(src, 3).map(function (x) { return x.w; });
   var kinds = ['def'];
   var re = new RegExp('(^|[^A-Za-z])' + reEsc(v.w) + '(?![A-Za-z])', 'i');
   if (re.test(v.x)) kinds.push('gap');
@@ -54,7 +60,7 @@ function vocabQ(v, pool) {
   var base = { id: 'v-' + slug(v.w) + '-' + k, label: 'Vocabulary', tp: v.s };
   var au = 'audio/w/' + slug(v.w) + '.mp3';
   if (k === 'def') return Object.assign(base, { t: 'mcq', q: 'Which word means: "' + v.d + '"?', a: v.w, w: dis, e: '"' + v.w + '" (' + v.p + ') = ' + v.d + '. Example: ' + v.x });
-  if (k === 'gap') return Object.assign(base, { t: 'mcq', q: v.x.replace(re, function (m, p1) { return p1 + '_____'; }), a: v.w, w: dis, e: 'The word is "' + v.w + '": ' + v.d + '. Example: ' + v.x });
+  if (k === 'gap') return Object.assign(base, { t: 'mcq', q: 'Meaning: ' + v.d + '. Fill the gap: ' + v.x.replace(re, function (m, p1) { return p1 + '_____'; }), a: v.w, w: dis, e: 'The word is "' + v.w + '": ' + v.d + '. Example: ' + v.x });
   if (k === 'hear') return Object.assign(base, { t: 'lis', au: au, a: v.w, w: dis, e: 'You heard "' + v.w + '": ' + v.d + '.', word: true });
   return Object.assign(base, { t: 'dict', au: au, a: v.w, e: 'The word is "' + v.w + '": ' + v.d + '. Example: ' + v.x, word: true });
 }
