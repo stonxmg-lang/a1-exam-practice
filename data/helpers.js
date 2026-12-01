@@ -1,0 +1,21 @@
+/* Question builders. Every question has a topic (tp) used in the report. */
+window.BANKS = {};
+window.VOCAB = [];
+window.LISTEN = [];
+
+/* Multiple choice: correct answer, list of wrong answers, explanation */
+function mcq(tp, q, a, w, e) { return { t: 'mcq', tp, q, a, w, e }; }
+/* Typed gap: accepted answers (string or array) */
+function gap(tp, q, a, e) { return { t: 'gap', tp, q, a: [].concat(a), e }; }
+/* Word order: correct sentence (tokens separated by spaces), explanation, optional extra wrong words */
+function ord(tp, a, e, x) { return { t: 'ord', tp, q: 'Put the words in the correct order.', a, e, x: x || [] }; }
+/* True / False with a short reading passage */
+function tf(tp, p, q, v, e) { return { t: 'tf', tp, p, q, a: v ? 'True' : 'False', e }; }
+
+/* Listening: choose what you hear (u = unit number) */
+function lis(u, tp, text, w, e) { return { t: 'lis', u, tp, a: text, w, e: e || 'Listen again and look at the small words.' }; }
+/* Dictation: type what you hear */
+function dict(u, tp, text, e) { return { t: 'dict', u, tp, a: text, e: e || 'Type exactly the words you hear.' }; }
+
+/* Vocabulary entry: section, word, part of speech, simple definition, example sentence */
+function W(s, w, p, d, x) { VOCAB.push({ s, w, p, d, x }); }
