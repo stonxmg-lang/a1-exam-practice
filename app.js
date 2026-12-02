@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var PASS = 60, EXAM = { unit: 60, vocab: 230, listen: 50 };
+var PASS = 60;
 var app = document.getElementById('app');
 
 /* ---------- helpers ---------- */
@@ -182,7 +182,7 @@ function route() {
   var h = location.hash.replace(/^#\/?/, '') || '';
   var parts = h.split('/');
   var name = parts[0] || 'home';
-  document.querySelectorAll('#nav a').forEach(function (a) { var r = a.getAttribute('data-r'); a.classList.toggle('on', r === name || (name === 'unit' && r === 'home') || (name === 'vocabq' && r === 'vocab')); });
+  document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-r') === name); });
   window.scrollTo(0, 0);
   (views[name] || views.home)(parts.slice(1));
 }
@@ -191,128 +191,107 @@ window.addEventListener('hashchange', route);
 function bestOf(key) { var b = null; S.attempts.forEach(function (a) { if (a.card === key) b = b === null ? a.pct : Math.max(b, a.pct); }); return b; }
 function badge(p) { return p === null ? '' : '<span class="badge ' + (p >= PASS ? 'pass' : 'fail') + '">' + p + '%</span>'; }
 function wrongIds() { return Object.keys(S.status).filter(function (id) { return S.status[id] === false; }); }
-function cardList() {
-  var c = UNITS.map(function (u) { return { key: 'unit:' + u.n, href: '#/unit/' + u.n, title: 'Unit ' + u.n + '  ' + u.title, desc: u.grammar.slice(0, 3).join(' · '), n: unitBank(u.n).length }; });
-  c.push({ key: 'vocab', href: '#/vocab', title: 'Vocabulary', desc: VOCAB.length + ' words in ' + sections().length + ' topics', n: VOCAB.length * 4 });
-  c.push({ key: 'listening', href: '#/listening', title: 'Listening', desc: 'Listen and choose · listen and type', n: listenBank().length });
-  c.push({ key: 'final', href: '#/final', title: 'Final exam: all of A1', desc: '1000 mixed questions from every unit, vocabulary and listening', n: 1000, final: true });
-  return c;
-}
 
-/* ---------- home: ordered cards ---------- */
+/* ---------- lessons ---------- */
+var N_LESSON = 15, N_UNIT = 40, N_FINAL = 500;
+function lessonOf(n, i) { return (LESSONS[n] || [])[i]; }
+function lessonGrammar(n, l) {
+  var tps = (l.tps || []).concat(l.lis || []);
+  return unitBank(n).filter(function (q) { return tps.indexOf(q.tp) >= 0; });
+}
+function lessonWords(l) { return l.vsec ? VOCAB.filter(function (v) { return l.vsec.indexOf(v.s) >= 0; }) : []; }
+function lessonQs(n, i, k) {
+  var l = lessonOf(n, i), g = lessonGrammar(n, l), w = lessonWords(l), out = [];
+  var kv = !g.length ? k : (w.length ? Math.min(w.length, Math.round(k * 0.3)) : 0);
+  if (kv) out = out.concat(pick(w, kv).map(function (v) { return vocabQ(v, w.length >= 8 ? w : VOCAB); }));
+  if (g.length) out = out.concat(mixPick(g, k - out.length));
+  if (out.length < k && w.length) { var have = {}; out.forEach(function (q) { have[q.id] = 1; }); shuffle(w).forEach(function (v) { if (out.length >= k) return; var q = vocabQ(v, w.length >= 8 ? w : VOCAB); if (!have[q.id]) { have[q.id] = 1; out.push(q); } }); }
+  return shuffle(out).slice(0, k);
+}
+function unitTestQs(n, k) {
+  var L = LESSONS[n], per = Math.ceil(k / L.length), out = [];
+  L.forEach(function (l, i) { out = out.concat(lessonQs(n, i, per)); });
+  return shuffle(out).slice(0, k);
+}
+function finalQs() {
+  var out = [];
+  UNITS.forEach(function (u) { out = out.concat(unitTestQs(u.n, 42)); });
+  return shuffle(out).slice(0, N_FINAL);
+}
+function dedupe(qs) { var s = {}; return qs.filter(function (q) { if (s[q.id]) return false; s[q.id] = 1; return true; }); }
+
+/* ---------- home ---------- */
 views.home = function () {
-  var cards = cardList(), wr = wrongIds().length;
-  var rows = cards.map(function (c, i) {
-    return '<a class="row card' + (c.final ? ' final' : '') + '" href="' + c.href + '"><span class="num">' + (c.final ? 'F' : i + 1) + '</span><span class="gr"><div class="nm">' + esc(c.title) + '</div><div class="ds">' + esc(c.desc) + '</div></span>' + badge(bestOf(c.key)) + '<span class="cnt">' + c.n.toLocaleString('en-US') + (c.key === 'vocab' ? ' questions' : ' questions') + '</span></a>';
+  var wr = wrongIds().length;
+  var cards = UNITS.map(function (u) {
+    return '<a class="ucard" href="#/unit/' + u.n + '"><span class="un">Unit ' + u.n + '</span><span class="ut">' + esc(u.title) + '</span>' + badge(bestOf('unittest:' + u.n)) + '</a>';
   }).join('');
-  var total = cards.reduce(function (s, c) { return s + (c.final ? 0 : c.n); }, 0);
   app.innerHTML =
     '<h1>English A1 Exam Practice</h1>' +
-    '<p class="mu">Everything in the A1 course as tests, in order. Open a card, read what it tests, copy the explanation prompt to any AI if you need to learn it, then start the test. At the end, copy your score for your AI teacher. Pass mark: <b>' + PASS + '%</b>.</p>' +
-    '<div class="note">Nothing is saved. When you close or reload the page, everything starts fresh. Your results are kept only while this tab stays open.</div>' +
-    '<div class="stats"><div><b>' + total.toLocaleString('en-US') + '</b><span>questions in the bank</span></div><div><b>' + VOCAB.length + '</b><span>vocabulary words</span></div><div><b>' + UNITS.length + '</b><span>units</span></div></div>' +
+    '<p class="mu">Study each unit of the A1 course, then test yourself lesson by lesson. Nothing is saved: your results stay only while this tab is open. Pass mark: ' + PASS + '%.</p>' +
     (wr ? '<div class="btns" style="margin:0 0 16px"><a class="btn" href="#/review">Review my mistakes (' + wr + ')</a></div>' : '') +
-    '<div class="box"><div class="hd">Cards in order</div>' + rows + '</div>';
+    '<div class="ugrid">' + cards + '</div>' +
+    '<a class="btn pri big" href="#/final" id="fin">Comprehensive A1 test &middot; 500 questions' + (bestOf('final') !== null ? ' &middot; best ' + bestOf('final') + '%' : '') + '</a>';
 };
 
 /* ---------- prompts ---------- */
-function teachPrompt(u, topics) {
-  return 'You are a friendly, patient English teacher. I am an Arabic-speaking beginner (CEFR A1) preparing for an A1 English exam (Macmillan Language Hub Elementary course).\n\n' +
-    'Teach me: UNIT ' + u.n + ' - ' + u.title + '\n\nGrammar:\n' + u.grammar.map(function (g) { return '- ' + g; }).join('\n') +
-    '\n\nThe test on this unit checks these topics:\n' + topics.map(function (t) { return '- ' + t.tp; }).join('\n') +
-    '\n\nVocabulary topics: ' + u.vocab.join(', ') + '\n\nRules for you:\n' +
-    '1. Use very simple English and short sentences. If I write in Arabic, answer in simple English and add a short Arabic translation of the main rule.\n' +
-    '2. Teach ONE small point at a time: the rule, then 3 clear examples, then 2 quick questions for me.\n' +
-    '3. Wait for my answer. If I am wrong, show exactly which word is wrong and why, then give me another question.\n' +
-    '4. Do not move to the next point until I answer correctly two times.\n' +
-    '5. At the end, give me a 10-question mini test and tell me my level in this unit.\n\nStart with the first point now.';
+function lessonPrompt(n, l) {
+  var u = unitOf(n);
+  return 'You are a friendly, patient English teacher. I am an Arabic-speaking beginner (CEFR A1) preparing for an A1 exam (Macmillan Language Hub Elementary).\n\nTeach me: Unit ' + n + ', lesson "' + l.t + '".\n\nKey points:\n' + (l.rules || []).map(function (r) { return '- ' + r; }).join('\n') +
+    '\n\nRules for you:\n1. Use very simple English and short sentences. If I write in Arabic, answer in simple English and add a short Arabic translation of the main rule.\n2. Teach ONE small point at a time: the rule, 3 clear examples, then 2 quick questions for me.\n3. Wait for my answer. If I am wrong, show exactly which word is wrong and why.\n4. Do not move on until I answer correctly two times.\n5. At the end, give me a 10-question mini test.\n\nStart now.';
 }
-function startBox(opts) {
-  var sel = '<label class="mu" style="font-size:14px">Questions: <select id="nq">' + opts.sizes.map(function (n) { return '<option' + (n === opts.def ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>';
-  return '<div class="box"><div class="hd">' + opts.step + ' &middot; Start the test</div><div class="bd"><p class="mu">' + opts.text + '</p>' + sel + '<div class="btns"><button class="btn pri" id="go">Start test</button>' + (opts.extra || '') + '</div></div></div>';
-}
-function promptBox(step, text, promptText, btn) {
-  return '<div class="box"><div class="hd">' + step + ' &middot; Understand it first (optional)</div><div class="bd"><p class="mu">' + text + '</p>' +
-    '<pre class="prompt">' + esc(promptText) + '</pre><div class="btns"><button class="btn" id="cp">' + (btn || 'Copy explanation prompt') + '</button></div></div></div>';
-}
-
-/* ---------- unit card ---------- */
-views.unit = function (a) {
-  var n = parseInt(a[0], 10), u = unitOf(n);
-  if (!u) { location.hash = '#/'; return; }
-  var bank = unitBank(n), topics = topicsOf(bank), p = teachPrompt(u, topics);
-  var rows = topics.map(function (t) { return '<div class="trow"><div class="tn">' + esc(t.tp) + '<span class="mu"> &middot; ' + t.n + '</span></div><div class="te">' + esc(sampleText(t.ex)) + '</div></div>'; }).join('');
-  app.innerHTML =
-    '<div class="crumb"><a href="#/">Cards</a> / Unit ' + n + '</div>' +
-    '<h1>Unit ' + n + ' &middot; ' + esc(u.title) + '</h1>' +
-    '<div class="box"><div class="hd">What this test checks</div><div class="bd">' +
-    '<p>' + plural(topics.length, 'topic') + ', ' + bank.length.toLocaleString('en-US') + ' questions in the bank. Question types: ' + esc(typeSummary(bank)) + '. Each test uses random questions, so it is different every time.</p>' +
-    '<div class="tlist">' + rows + '</div></div></div>' +
-    promptBox('Step 1', 'Copy this and paste it into any AI (Claude, ChatGPT, Gemini). It will teach this unit step by step. Come back when you understand.', p) +
-    startBox({ step: 'Step 2', sizes: [10, 20, 30, 50], def: 20, text: 'Questions are spread over all the topics above. You see the answer and a short explanation after each question.' });
-  document.getElementById('cp').onclick = function () { copy(p); };
-  document.getElementById('go').onclick = function () { var k = parseInt(document.getElementById('nq').value, 10); startRun('Unit ' + n, mixPick(bank, k), 'unit:' + n); };
-};
-
-/* ---------- vocabulary card ---------- */
 function wordPrompt(title, words) {
   return 'You are a friendly, patient English teacher. I am an Arabic-speaking beginner (CEFR A1). Teach me these words: ' + title + '.\n\n' +
     words.map(function (v) { return '- ' + v.w + ' (' + v.p + '): ' + v.d + '. Example: ' + v.x; }).join('\n') +
-    '\n\nRules for you:\n1. Use very simple English. Add the Arabic meaning of each word.\n2. Teach 5 words at a time: the meaning, how to say it, one more example sentence.\n3. Then test me on those 5 words with short questions, one at a time. Wait for my answer and correct me.\n4. At the end, give me a 10-question mini test on all the words.\n\nStart with the first 5 words now.';
+    '\n\nRules for you:\n1. Use very simple English. Add the Arabic meaning of each word.\n2. Teach 5 words at a time: the meaning, how to say it, one more example sentence.\n3. Then test me on those 5 words, one question at a time. Wait for my answer and correct me.\n4. At the end, give me a 10-question mini test.\n\nStart with the first 5 words now.';
 }
-views.vocab = function () {
-  var secs = sections();
-  var rows = secs.map(function (s, i) {
-    var c = VOCAB.filter(function (v) { return v.s === s; }).length;
-    return '<div class="row"><span class="num sm">' + (i + 1) + '</span><span class="gr"><div class="nm">' + esc(s) + '</div><div class="ds">' + c + ' words</div></span><button class="btn sm" data-c="' + i + '">Copy words</button><a class="btn pri sm" href="#/vocabq/' + encodeURIComponent(s) + '">Test</a></div>';
+
+/* ---------- unit page: lesson cards ---------- */
+views.unit = function (a) {
+  var n = parseInt(a[0], 10), u = unitOf(n);
+  if (!u || !LESSONS[n]) { location.hash = '#/'; return; }
+  var cards = LESSONS[n].map(function (l, i) {
+    return '<a class="lcard" href="#/lesson/' + n + '/' + i + '"><span class="num">' + (i + 1) + '</span><span class="lt">' + esc(l.t) + '</span>' + badge(bestOf('lesson:' + n + ':' + i)) + '</a>';
   }).join('');
-  app.innerHTML = '<div class="crumb"><a href="#/">Cards</a> / Vocabulary</div><h1>Vocabulary</h1>' +
-    '<div class="box"><div class="hd">What this test checks</div><div class="bd"><p>' + VOCAB.length + ' words in ' + secs.length + ' topics. This covers the whole official Level 1 word list and more. Every word can appear in four kinds of question: choose the meaning, fill the gap in a sentence, listen and choose the word, listen and spell the word. The voice is a natural British voice.</p></div></div>' +
-    '<div class="box"><div class="hd">Mixed test</div><div class="bd"><label class="mu" style="font-size:14px">Questions: <select id="nq"><option>20</option><option selected>30</option><option>50</option><option>100</option></select></label><div class="btns"><button class="btn pri" id="all">Start mixed test (all words)</button><button class="btn" id="cpall">Copy all words for my AI</button></div></div></div>' +
-    '<div class="box"><div class="hd">Topics &middot; copy the words, then take the test</div>' + rows + '</div>';
-  document.getElementById('all').onclick = function () { var k = parseInt(document.getElementById('nq').value, 10); startRun('Vocabulary (mixed)', pick(VOCAB, k).map(function (v) { return vocabQ(v, VOCAB); }), 'vocab'); };
-  document.getElementById('cpall').onclick = function () { copy(wordPrompt('all A1 words', VOCAB), 'Copied all ' + VOCAB.length + ' words.'); };
-  app.querySelectorAll('button[data-c]').forEach(function (b) { b.onclick = function () { var s = secs[+b.getAttribute('data-c')]; copy(wordPrompt(s, VOCAB.filter(function (v) { return v.s === s; }))); }; });
-};
-views.vocabq = function (a) {
-  var s = decodeURIComponent(a[0] || ''), pool = VOCAB.filter(function (v) { return v.s === s; });
-  if (!pool.length) { location.hash = '#/vocab'; return; }
-  startRun('Vocabulary: ' + s, pick(pool, Math.min(20, pool.length)).map(function (v) { return vocabQ(v, pool); }), 'vocab:' + s);
+  app.innerHTML =
+    '<div class="crumb"><a href="#/">Home</a> / Unit ' + n + '</div>' +
+    '<h1>Unit ' + n + ' &middot; ' + esc(u.title) + '</h1>' +
+    '<p class="mu">' + LESSONS[n].length + ' lessons. Open a lesson to study it, then take its test.</p>' +
+    '<div class="lgrid">' + cards + '</div>' +
+    '<a class="btn pri big" href="#/unittest/' + n + '">Unit ' + n + ' test &middot; ' + N_UNIT + ' questions' + (bestOf('unittest:' + n) !== null ? ' &middot; best ' + bestOf('unittest:' + n) + '%' : '') + '</a>';
 };
 
-/* ---------- listening card ---------- */
-views.listening = function () {
-  var bank = listenBank();
-  var p = 'You are a friendly English teacher. I am an Arabic-speaking beginner (CEFR A1). Help me practise listening.\n\nRules:\n1. Give me a short A1 sentence in text, and ask me to say what the key words are.\n2. Explain how the small words sound in fast speech (for example: "is" and "are", "do" and "does", "a" and "an", "-s" at the end).\n3. Give me 10 pairs of sentences that sound similar and explain the difference.\n4. Keep your English very simple, with a short Arabic note when needed.';
-  app.innerHTML = '<div class="crumb"><a href="#/">Cards</a> / Listening</div><h1>Listening</h1>' +
-    '<div class="box"><div class="hd">What this test checks</div><div class="bd"><p>' + bank.length + ' listening questions in the bank. You hear a sentence, then you choose what you heard or type it. Press Play, or Slow to hear it slowly. You can play it as many times as you want.</p></div></div>' +
-    promptBox('Step 1', 'Copy this prompt if you want an AI to explain how small words sound.', p) +
-    startBox({ step: 'Step 2', sizes: [10, 20, 30], def: 10, text: 'Use headphones in a quiet place.' });
-  document.getElementById('cp').onclick = function () { copy(p); };
-  document.getElementById('go').onclick = function () { var k = parseInt(document.getElementById('nq').value, 10); startRun('Listening', mixPick(bank, k), 'listening'); };
+/* ---------- lesson page: study + test ---------- */
+views.lesson = function (a) {
+  var n = parseInt(a[0], 10), i = parseInt(a[1], 10), l = lessonOf(n, i);
+  if (!l) { location.hash = '#/'; return; }
+  var words = lessonWords(l), g = lessonGrammar(n, l);
+  var total = g.length + words.length * 4, k = Math.min(N_LESSON, Math.max(5, total));
+  var rules = (l.rules || []).length ? '<div class="box"><div class="hd">Study notes</div><div class="bd"><ul class="rl">' + l.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+    (l.ex && l.ex.length ? '<div class="exs"><b>Examples</b>' + l.ex.map(function (e) { return '<div>' + esc(e) + '</div>'; }).join('') + '</div>' : '') +
+    (l.tip ? '<div class="tip"><b>Remember:</b> ' + esc(l.tip) + '</div>' : '') + '</div></div>' : '';
+  var wl = words.length ? '<div class="box"><div class="hd">Words (' + words.length + ')<button class="btn sm" id="cw">Copy words</button></div>' + words.map(function (v) {
+    return '<div class="wrow"><button class="btn sm" data-w="' + esc(v.w) + '" aria-label="Play ' + esc(v.w) + '">Play</button><div><b>' + esc(v.w) + '</b> <span class="mu">' + esc(v.p) + '</span><div>' + esc(v.d) + '</div><div class="mu">' + esc(v.x) + '</div></div></div>';
+  }).join('') + '</div>' : '';
+  var p = lessonPrompt(n, l);
+  app.innerHTML =
+    '<div class="crumb"><a href="#/">Home</a> / <a href="#/unit/' + n + '">Unit ' + n + '</a> / Lesson ' + (i + 1) + '</div>' +
+    '<h1>' + esc(l.t) + '</h1>' + rules + wl +
+    (l.rules && l.rules.length > 1 ? '<div class="btns" style="margin:0 0 16px"><button class="btn" id="cp">Copy explanation prompt for my AI</button></div>' : '') +
+    '<button class="btn pri big" id="go">Lesson test &middot; ' + k + ' questions' + (bestOf('lesson:' + n + ':' + i) !== null ? ' &middot; best ' + bestOf('lesson:' + n + ':' + i) + '%' : '') + '</button>' +
+    '<div class="btns" style="margin-top:12px">' + (i > 0 ? '<a class="btn" href="#/lesson/' + n + '/' + (i - 1) + '">Previous lesson</a>' : '') + (i < LESSONS[n].length - 1 ? '<a class="btn" href="#/lesson/' + n + '/' + (i + 1) + '">Next lesson</a>' : '<a class="btn" href="#/unit/' + n + '">Back to unit</a>') + '</div>';
+  var cp = document.getElementById('cp'); if (cp) cp.onclick = function () { copy(p); };
+  var cw = document.getElementById('cw'); if (cw) cw.onclick = function () { copy(wordPrompt(l.t, words), 'Copied the words.'); };
+  app.querySelectorAll('button[data-w]').forEach(function (b) { b.onclick = function () { play('audio/w/' + slug(b.getAttribute('data-w')) + '.mp3', 1); }; });
+  document.getElementById('go').onclick = function () { startRun('Unit ' + n + ' · ' + l.t, dedupe(lessonQs(n, i, k)), 'lesson:' + n + ':' + i); };
 };
-
-/* ---------- final exam card ---------- */
-function buildFinal() {
-  var qs = [];
-  UNITS.forEach(function (u) { qs = qs.concat(mixPick(unitBank(u.n), EXAM.unit)); });
-  qs = qs.concat(pick(VOCAB, EXAM.vocab).map(function (v) { return vocabQ(v, VOCAB); }));
-  var lb = listenBank();
-  qs = qs.concat(pick(lb, Math.min(EXAM.listen, lb.length)));
-  return shuffle(qs);
-}
+views.unittest = function (a) {
+  var n = parseInt(a[0], 10);
+  if (!LESSONS[n]) { location.hash = '#/'; return; }
+  startRun('Unit ' + n + ' test', dedupe(unitTestQs(n, N_UNIT)), 'unittest:' + n);
+};
 views.final = function () {
-  var p = 'You are my English exam coach. I am an Arabic-speaking beginner (CEFR A1) and I am about to take a long mixed A1 exam with 1000 questions: grammar from 12 units (be, possessives, have got, present simple, there is/are, can, past simple, countable and uncountable nouns, present continuous, comparatives and superlatives, should, present perfect, will, going to, might), 600+ vocabulary words and listening.\n\nPlease:\n1. Give me a smart 7-day revision plan for A1, with a short list for each day.\n2. Tell me the 10 most common A1 mistakes for Arabic speakers and how to avoid them.\n3. Give me exam tips for multiple choice, gap-fill and word order questions.\nUse very simple English with short Arabic notes.';
-  var units = UNITS.map(function (u) { return '<div class="trow"><div class="tn">Unit ' + u.n + ' &middot; ' + esc(u.title) + '</div></div>'; }).join('');
-  app.innerHTML = '<div class="crumb"><a href="#/">Cards</a> / Final exam</div><h1>Final exam: all of A1</h1>' +
-    '<div class="box"><div class="hd">What this test checks</div><div class="bd">' +
-    '<p>One long mixed exam with <b>1000 questions</b>: ' + EXAM.unit + ' from each of the 12 units (' + EXAM.unit * 12 + '), ' + EXAM.vocab + ' vocabulary questions and ' + Math.min(EXAM.listen, listenBank().length) + ' listening questions, all shuffled together. All question types appear: choose, type, build the sentence, fix the mistake, match, listen.</p>' +
-    '<p class="mu">It takes about two hours. You can press <b>Finish now</b> at any time. You then get a score for the questions you answered, and your report for your AI teacher.</p>' +
-    '<div class="tlist">' + units + '</div></div></div>' +
-    promptBox('Step 1', 'Copy this prompt to get a revision plan from an AI.', p, 'Copy prompt') +
-    '<div class="box"><div class="hd">Step 2 &middot; Start the final exam</div><div class="bd"><p class="mu">Do the other cards first if you can. The pass mark is ' + PASS + '%.</p><div class="btns"><button class="btn pri" id="go">Start the 1000-question exam</button></div></div></div>';
-  document.getElementById('cp').onclick = function () { copy(p); };
-  document.getElementById('go').onclick = function () { startRun('Final exam (A1 mixed)', buildFinal(), 'final', { long: true }); };
+  startRun('Comprehensive A1 test', dedupe(finalQs()), 'final', { long: true });
 };
 views.review = function () {
   var ids = wrongIds();
@@ -327,7 +306,7 @@ views.quiz = function () {
   if (r.i >= r.qs.length) { finish(); return; }
   var q = r.qs[r.i], right = r.items.filter(function (x) { return x.ok; }).length;
   var head = '<div class="crumb"><a href="#/" id="quit">Quit</a> &middot; ' + esc(r.name) + (r.items.length ? ' &middot; ' + right + ' of ' + r.items.length + ' correct' : '') + '</div>' +
-    '<div class="bar"><i style="width:' + Math.round(r.i * 100 / r.qs.length) + '%"></i></div>' +
+    '<div class="barwrap"><div class="bar"><i style="width:' + Math.round((r.i + (q.done ? 1 : 0)) * 100 / r.qs.length) + '%"></i></div><b class="bp">' + Math.round((r.i + (q.done ? 1 : 0)) * 100 / r.qs.length) + '%</b></div>' +
     '<div class="qhead"><span>Question ' + (r.i + 1) + ' of ' + r.qs.length + '</span><span>' + esc(q.label + ' · ' + q.tp) + '</span></div>';
   var body = '';
   if (q.p) body += '<div class="passage">' + esc(q.p) + '</div>';
@@ -453,11 +432,10 @@ views.result = function () {
   document.getElementById('ag').onclick = function () { rerun(a); };
 };
 function rerun(a) {
-  var k = a.kind;
-  if (/^unit:/.test(k)) { var n = parseInt(k.split(':')[1], 10); startRun(a.name, mixPick(unitBank(n), a.planned), k); }
-  else if (k === 'listening') startRun('Listening', mixPick(listenBank(), a.planned), k);
-  else if (k === 'final') startRun(a.name, buildFinal(), k, { long: true });
-  else if (/^vocab/.test(k)) { var s = a.name.replace('Vocabulary: ', ''); var pool = VOCAB.filter(function (v) { return v.s === s; }); if (!pool.length) pool = VOCAB; startRun(a.name, pick(pool, Math.min(a.planned, pool.length)).map(function (v) { return vocabQ(v, pool); }), k); }
+  var k = a.kind, m;
+  if ((m = /^lesson:(\d+):(\d+)$/.exec(k))) startRun(a.name, dedupe(lessonQs(+m[1], +m[2], a.planned)), k);
+  else if ((m = /^unittest:(\d+)$/.exec(k))) startRun(a.name, dedupe(unitTestQs(+m[1], a.planned)), k);
+  else if (k === 'final') startRun(a.name, dedupe(finalQs()), k, { long: true });
   else location.hash = '#/';
 }
 

@@ -119,3 +119,30 @@ a.btn{display:inline-block;text-decoration:none}
 .mb.no{border-color:var(--rdb);background:rgba(248,81,73,.12)}
 .mb:disabled{cursor:default}
 @media(max-width:600px){.stats{grid-template-columns:1fr 1fr 1fr}.row .cnt{display:none}.row.card{flex-wrap:wrap}}
+.ugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 20px}
+.ucard{display:flex;flex-direction:column;gap:4px;min-height:92px;justify-content:center;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;color:var(--tx)}
+.ucard:hover{border-color:var(--bl);text-decoration:none;background:var(--bg3)}
+.ucard .un{font-size:12px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.ucard .ut{font-weight:600;font-size:15px;line-height:1.35}
+.ucard .badge{align-self:flex-start}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 20px}
+.lcard{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;color:var(--tx)}
+.lcard:hover{border-color:var(--bl);text-decoration:none;background:var(--bg3)}
+.lcard .num{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:var(--bg3);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.lcard .lt{flex:1;font-weight:600;font-size:15px;line-height:1.35}
+.btn.big{display:block;width:100%;text-align:center;padding:14px 18px;font-size:17px;font-weight:600}
+a.btn.big:hover{text-decoration:none}
+.btn.pri{background:#1f6feb;border-color:#388bfd;color:#fff}
+.btn.pri:hover{background:#388bfd}
+.btn.pri:disabled{opacity:.5}
+.rl{margin:0 0 12px;padding-left:20px}.rl li{margin-bottom:8px}
+.exs{border-left:3px solid var(--bl);padding:4px 12px;margin:12px 0;background:var(--bg)}
+.exs b{display:block;font-size:13px;color:var(--mu);margin-bottom:4px}
+.tip{background:rgba(210,153,34,.1);border:1px solid #7d5f12;border-radius:var(--r);padding:8px 12px;font-size:14px}
+.wrow{display:flex;gap:12px;padding:10px 16px;border-top:1px solid var(--bd);align-items:flex-start}
+.hd+.wrow{border-top:0}
+.barwrap{display:flex;align-items:center;gap:10px}
+.barwrap .bar{flex:1;height:12px}
+.bp{font-size:15px;min-width:42px;text-align:right}
+@media(max-width:700px){.ugrid{grid-template-columns:1fr 1fr}.lgrid{grid-template-columns:1fr}}
+@media(max-width:420px){.ugrid{grid-template-columns:1fr}}
