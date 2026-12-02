@@ -1,0 +1,12 @@
+const vm=require('vm'),fs=require('fs');const c={console,Math};c.window=c;vm.createContext(c);
+['helpers','vocab','vocab2','vocab3'].forEach(f=>vm.runInContext(fs.readFileSync('data/'+f+'.js','utf8'),c));
+const app=fs.readFileSync('app.js','utf8');
+const a=app.indexOf('var SYN = ['),b=app.indexOf('/* pick n questions spread');
+const pre=app.match(/function (shuffle|pick|slug|reEsc)\b[\s\S]*?\n}/g).join('\n');
+vm.runInContext(pre+'\n'+app.slice(a,b)+'\nthis.vocabQ=vocabQ;this.banFor=banFor;',c);
+const V=c.VOCAB;const n=+process.argv[2]||60;let bad=0;
+const cnt={};
+V.forEach(v=>{for(let r=0;r<12;r++){const q=c.vocabQ(v,V);cnt[q.t]=(cnt[q.t]||0)+1;if(q.t==='mcq'||q.t==='lis'){if(q.w.length!==3||new Set(q.w).size!==3||q.w.indexOf(q.a)>=0){bad++;console.log('BAD',v.w,q.w)}const ban=c.banFor(v.w);q.w.forEach(x=>{if(ban[x.toLowerCase()]){bad++;console.log('BANNED',v.w,x)}})}}});
+console.log('bad',bad,cnt);
+const pick=(arr,k)=>arr.slice().sort(()=>Math.random()-.5).slice(0,k);
+if(n)pick(V,n).forEach(v=>{const q=c.vocabQ(v,V);console.log(q.t==='mcq'?q.q+'  => '+q.a+'  [x '+q.w.join(' / ')+']':q.t+' '+q.a+'  [x '+(q.w||[]).join(' / ')+']')});

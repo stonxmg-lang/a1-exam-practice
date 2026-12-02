@@ -42,11 +42,55 @@ function listenBank() {
   return LISTEN.map(function (q) { var c = Object.assign({}, q); c.id = 'l' + q.u + '-' + q.t + '-' + slug(q.a); c.label = 'Listening'; c.au = 'audio/s/' + slug(q.a) + '.mp3'; return c; });
 }
 function sections() { var s = []; VOCAB.forEach(function (v) { if (s.indexOf(v.s) < 0) s.push(v.s); }); return s; }
-var SYN = [['sick', 'ill'], ['hate', 'dislike'], ['later', 'in the future', 'future', 'soon'], ['pretty', 'beautiful', 'handsome'], ['busy', 'crowded'], ['clever', 'smart'], ['flat', 'apartment'], ['maths', 'math'], ['tired', 'sleepy'], ['kind', 'friendly', 'polite', 'generous'], ['like', 'love', 'enjoy', 'prefer'], ['stop', 'finish'], ['tomorrow', 'next week', 'next year', 'tonight'], ['pupil', 'student'], ['film', 'show'], ['trip', 'journey', 'holiday'], ['big', 'huge'], ['street', 'road'], ['cup', 'glass'], ['happy', 'excited', 'proud'], ['hurt', 'pain', 'ill'], ['coat', 'jacket', 'sweater'], ['bus', 'metro', 'train'], ['hungry', 'full'], ['sad', 'angry', 'lonely', 'worried', 'nervous']];
+var SYN = [['sick', 'ill'], ['hate', 'dislike'], ['later', 'in the future', 'future', 'soon'], ['pretty', 'beautiful', 'handsome'], ['busy', 'crowded'], ['clever', 'smart'], ['flat', 'apartment'], ['maths', 'math'], ['tired', 'sleepy'], ['kind', 'friendly', 'polite', 'generous'], ['like', 'love', 'enjoy', 'prefer'], ['stop', 'finish'], ['tomorrow', 'next week', 'next year', 'tonight'], ['pupil', 'student'], ['film', 'show'], ['trip', 'journey', 'holiday'], ['big', 'huge'], ['street', 'road'], ['cup', 'glass'], ['happy', 'excited', 'proud'], ['hurt', 'pain', 'ill'], ['coat', 'jacket', 'sweater'], ['bus', 'metro', 'train'], ['hungry', 'full'], ['sad', 'angry', 'lonely', 'worried', 'nervous'], ['speak', 'say', 'talk', 'tell'], ['make', 'do'], ['study', 'learn'], ['go', 'travel'], ['hot', 'warm'], ['cold', 'cool'], ['shop', 'supermarket', 'market', 'pharmacy', 'bakery', 'shopping centre'], ['price', 'cost', 'pay', 'sale', 'discount'], ['money', 'cash', 'coin', 'credit card', 'change', 'salary'], ['pay', 'buy', 'sell'], ['small', 'thin', 'slim'], ['test', 'exam'], ['class', 'lesson'], ['house', 'apartment', 'flat', 'room'], ['city', 'town', 'village'], ['boat', 'ship'], ['car', 'taxi'], ['bag', 'suitcase', 'luggage', 'basket'], ['job', 'work'], ['hill', 'mountain'], ['sea', 'lake', 'river'], ['look', 'see'], ['rest', 'sleep'], ['begin', 'start'], ['near', 'next to', 'beside'], ['too', 'also', 'very'], ['maybe', 'perhaps', 'probably'], ['sofa', 'chair', 'armchair'], ['pen', 'pencil', 'highlighter'], ['boots', 'shoes', 'sandals'], ['coat', 'jacket', 'raincoat']];
+var HYP = {
+  clothes: 'shirt T-shirt trousers jeans skirt coat jacket sweater shoes boots sandals socks hat scarf gloves shorts suit tie belt raincoat swimsuit pyjamas uniform',
+  animal: 'cat dog horse cow sheep rabbit mouse bird pet fish',
+  pet: 'cat dog rabbit bird fish mouse animal',
+  furniture: 'table sofa bed shelf wardrobe cupboard chair desk carpet lamp curtains bath television fridge cooker',
+  food: 'bread rice pasta pizza cheese butter meat fish fruit vegetable egg cake biscuit chocolate honey jam soup salad sandwich chicken ice cream snack apple banana orange potato tomato carrot onion sugar salt breakfast lunch dinner',
+  fruit: 'apple banana orange',
+  vegetable: 'potato tomato carrot onion',
+  meat: 'chicken fish',
+  sport: 'football tennis swimming cycling running basketball volleyball game player team match race',
+  game: 'chess football tennis basketball volleyball match sport',
+  place: 'country city town village school library hospital bank restaurant cinema theatre museum airport station park garden beach market supermarket shop pharmacy bakery gym hotel office kitchen house room post office police station shopping centre bus stop university classroom garage',
+  room: 'kitchen bedroom bathroom living room classroom office garage',
+  body: 'head face eye ear nose mouth tooth hair neck arm hand finger leg foot toe back stomach knee shoulder heart',
+  country: 'Turkey England Germany France Italy Spain Portugal Greece Russia USA Canada Syria Iran Iraq Egypt Kazakhstan Turkmenistan Uzbekistan Kyrgyzstan Azerbaijan China Japan South Korea India Pakistan Thailand Vietnam Indonesia Philippines',
+  subject: 'history maths art science',
+  season: 'summer winter spring autumn',
+  month: 'January December',
+  day: 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday weekend today yesterday tomorrow',
+  meal: 'breakfast lunch dinner snack',
+  weather: 'rain snow wind sun cloud storm temperature',
+  language: 'English Turkish',
+  person: 'friend teacher student pupil boss colleague customer tourist guide waiter waitress nurse dentist doctor patient neighbour player',
+  thing: 'pen pencil bag phone chair desk computer key wallet watch notebook paper ruler eraser scissors',
+  machine: 'computer printer camera phone charger television',
+  vehicle: 'bus train plane taxi boat ship metro bicycle car',
+  drink: 'coffee tea milk water juice',
+  container: 'bottle glass can cup bag basket suitcase',
+  tool: 'fork knife spoon scissors stapler ruler',
+  time: 'morning afternoon evening night day week month year hour minute',
+  music: 'guitar piano singing dancing concert',
+  job: 'teacher doctor nurse dentist waiter waitress boss colleague'
+};
+function banFor(w) {
+  var ban = {}; w = w.toLowerCase(); ban[w] = 1;
+  SYN.forEach(function (g) { if (g.indexOf(w) >= 0) g.forEach(function (x) { ban[x.toLowerCase()] = 1; }); });
+  Object.keys(HYP).forEach(function (h) {
+    var mem = HYP[h].split(' ').map(function (x) { return x.toLowerCase(); });
+    if (w === h) mem.forEach(function (x) { ban[x] = 1; });
+    else if (mem.indexOf(w) >= 0) ban[h] = 1;
+  });
+  return ban;
+}
+function defTok(d) { var o = {}; d.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).forEach(function (t) { if (t.length > 3 && !/^(something|someone|person|thing|that|with|from|your|have|when|which|place|where|what|there|their|about|people|food|used|word|made|country|capital|city)$/.test(t)) o[t] = 1; }); return o; }
+function simDef(a, b) { var A = defTok(a), B = defTok(b), n = 0, na = 0, nb = 0, k; for (k in A) { na++; if (B[k]) n++; } for (k in B) nb++; return na && nb ? n / (na + nb - n) : 0; }
 function vocabQ(v, pool) {
-  var ban = {}; ban[v.w.toLowerCase()] = 1;
-  SYN.forEach(function (g) { if (g.indexOf(v.w.toLowerCase()) >= 0) g.forEach(function (x) { ban[x] = 1; }); });
-  var same = pool.filter(function (x) { return !ban[x.w.toLowerCase()]; });
+  var ban = banFor(v.w);
+  var same = pool.filter(function (x) { return !ban[x.w.toLowerCase()] && simDef(v.d, x.d) < 0.3; });
   var sec = same.filter(function (x) { return x.s === v.s && x.p === v.p; });
   var pos = same.filter(function (x) { return x.p === v.p; });
   var sec2 = same.filter(function (x) { return x.s === v.s; });

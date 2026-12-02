@@ -35,16 +35,16 @@
   });
   /* adverbs of frequency */
   var ADV = [['always', 100], ['usually', 80], ['often', 60], ['sometimes', 40], ['rarely', 10], ['never', 0]];
-  var AFV = L.take(VP.filter(function (v) { return !/up/.test(v[0]); }), 30);
+  var AFV = L.take(VP.filter(function (v) { return !/up/.test(v[0]) && !/every|always|never|on |at (seven|nine|five|six|eight|night)|in the (morning|evening|shower)|parties|early|late/.test(v[1]); }), 30);
   AFV.forEach(function (v, i) {
     var a = ADV[i % 6][0], s = L.one(NONAMB.filter(function (z) { return z.t !== 'It'; })), vb = s.s3 ? L.s3(v[0]) : v[0];
     add(3, ord(AF, s.t + ' ' + a + ' ' + vb + ' ' + v[1] + ' .', 'The adverb of frequency goes BEFORE the main verb: ' + a + ' ' + vb + '.'));
-    add(3, mcq(AF, 'Which sentence is correct?', s.t + ' ' + a + ' ' + vb + ' ' + v[1] + '.', [s.t + ' ' + vb + ' ' + a + ' ' + v[1] + '.', s.t + ' ' + vb + ' ' + v[1] + ' ' + a + '.'].concat(i % 2 ? [a.charAt(0).toUpperCase() + a.slice(1) + ' ' + s.t.toLowerCase() + ' ' + vb + ' ' + v[1] + '.'] : []).slice(0, 2), 'Put the adverb before the main verb: ' + a + ' ' + vb + '.'));
+    add(3, mcq(AF, 'Which sentence is correct?', s.t + ' ' + a + ' ' + vb + ' ' + v[1] + '.', [s.t + ' ' + vb + ' ' + a + ' ' + v[1] + '.'].concat(/^(always|never)$/.test(a) ? [s.t + ' ' + vb + ' ' + v[1] + ' ' + a + '.'] : []).concat(/^(always|never)$/.test(a) ? [a.charAt(0).toUpperCase() + a.slice(1) + ' ' + s.t.toLowerCase() + ' ' + vb + ' ' + v[1] + '.'] : []).slice(0, 2), 'Put the adverb before the main verb: ' + a + ' ' + vb + '.'));
   });
   L.take(NONAMB, 18).forEach(function (s, i) {
     var a = ADV[(i + 2) % 6][0], c = ['tired', 'busy', 'late', 'happy', 'at home', 'in class'][i % 6], be = s.be;
     add(3, ord(AF, s.t + ' ' + be + ' ' + a + ' ' + c + ' .', 'With the verb be, the adverb goes AFTER be: ' + be + ' ' + a + '.'));
-    add(3, mcq(AF, 'Which sentence is correct?', s.t + ' ' + be + ' ' + a + ' ' + c + '.', [s.t + ' ' + a + ' ' + be + ' ' + c + '.', s.t + ' ' + be + ' ' + c + ' ' + a + '.'], 'With "be", the adverb goes after "be".'));
+    add(3, mcq(AF, 'Which sentence is correct?', s.t + ' ' + be + ' ' + a + ' ' + c + '.', [s.t + ' ' + a + ' ' + be + ' ' + c + '.'].concat(/^(always|never)$/.test(a) ? [s.t + ' ' + be + ' ' + c + ' ' + a + '.'] : []), 'With "be", the adverb goes after "be".'));
   });
   ADV.forEach(function (a) {
     add(3, mcq(AF, 'Which word means ' + a[1] + '% of the time?', a[0], L.not(ADV.map(function (z) { return z[0]; }), a[0], 3), a[0] + ' = ' + a[1] + '%.'));
@@ -89,10 +89,10 @@
   q4.slice(0, 120).forEach(function (x) { var s = x[0], v = x[1], aux = s.s3 ? 'Does' : 'Do'; add(4, mcq(Q4, '___ ' + lowS(s.t) + ' ' + v[0] + ' ' + v[1] + '?', aux, ['Do', 'Does', 'Is', 'Are'].filter(function (z) { return z !== aux; }), s.s3 ? 'With he / she / it use "Does" + base verb.' : 'With I / you / we / they use "Do" + base verb.')); });
   q4.slice(120, 220).forEach(function (x) { var s = x[0], v = x[1], aux = s.s3 ? 'Does' : 'Do'; add(4, ord(Q4, aux + ' ' + lowS(s.t) + ' ' + v[0] + ' ' + v[1] + ' ?', 'Question: ' + aux + ' + subject + base verb. After "Does" the verb has no -s.')); });
   q4.slice(220, 300).forEach(function (x, i) { var s = x[0], v = x[1]; if (s.t === 'I') return; var aux = s.s3 ? 'Does' : 'Do', pr = s.pron || s.t.toLowerCase(), you = s.t === 'You'; var sa = you ? 'I' : pr; var yes = you ? 'I do.' : pr + ' ' + (s.s3 ? 'does.' : 'do.'), no = you ? 'I don\'t.' : pr + ' ' + (s.s3 ? 'doesn\'t.' : 'don\'t.'); if (s.amb) return; var yesNo = i % 2 === 0; var a = yesNo ? yes : no; var pool = [yes, no, (you ? 'I' : pr) + ' ' + (s.s3 ? 'do.' : 'does.'), (you ? 'I' : pr) + ' ' + (s.be === 'is' ? 'is.' : 'are.'), (you ? 'I' : pr) + ' ' + (s.s3 ? 'don\'t.' : 'doesn\'t.')].filter(function (z, k, arr) { return arr.indexOf(z) === k && z !== a; }); add(4, mcq(SQ, aux + ' ' + lowS(s.t) + ' ' + v[0] + ' ' + v[1] + '? ' + (yesNo ? 'Yes' : 'No') + ', ___', a, pool.slice(0, 3), 'Short answer: use do / does (not the main verb).')); });
-  var WHQ = [['Where', 'live', 'in Istanbul', 'place'], ['Where', 'work', 'in a bank', 'place'], ['Where', 'study', 'at the library', 'place'], ['What time', 'get up', 'at seven', 'time'], ['What time', 'start work', 'at nine', 'time'], ['What time', 'have lunch', 'at one o\'clock', 'time'], ['When', 'go to the gym', 'on Saturdays', 'time'], ['When', 'visit your grandparents', 'at the weekend', 'time'], ['Why', 'study English', 'because it is useful', 'reason'], ['Why', 'like your job', 'because it is interesting', 'reason'], ['Who', 'live with', 'my parents', 'person'], ['Who', 'play football with', 'the friends', 'person'], ['What', 'eat for breakfast', 'bread and cheese', 'thing'], ['What', 'do on Sundays', 'I stay at home', 'thing'], ['How', 'go to school', 'by bus', 'way'], ['How', 'get to work', 'on foot', 'way'], ['How often', 'go swimming', 'twice a week', 'freq'], ['How often', 'visit your uncle', 'every month', 'freq'], ['How much', 'pay for the bus', 'two lira', 'price'], ['How many', 'brothers have you got', 'two', 'number'], ['Which', 'bag like', 'the blue one', 'choice'], ['What', 'play at the weekend', 'tennis', 'thing']];
+  var WHQ = [['Where', 'live', 'in Istanbul', 'a place'], ['Where', 'work', 'in a bank', 'a place'], ['Where', 'study', 'at the library', 'a place'], ['What time', 'get up', 'at seven', 'the time on the clock'], ['What time', 'start work', 'at nine', 'the time on the clock'], ['What time', 'have lunch', 'at one o\'clock', 'the time on the clock'], ['When', 'go to the gym', 'on Saturdays', 'a day or a time of the week'], ['When', 'visit your grandparents', 'at the weekend', 'a day or a time of the week'], ['Why', 'study English', 'because it is useful', 'a reason'], ['Why', 'like your job', 'because it is interesting', 'a reason'], ['Who', 'live with', 'my parents', 'a person'], ['Who', 'play football with', 'my friends', 'a person'], ['What', 'eat for breakfast', 'bread and cheese', 'a thing'], ['What', 'do on Sundays', 'I stay at home', 'a thing'], ['How', 'go to school', 'by bus', 'the way (how we travel)'], ['How', 'get to work', 'on foot', 'the way (how we travel)'], ['How often', 'go swimming', 'twice a week', 'how often something happens'], ['How often', 'visit your uncle', 'every month', 'how often something happens'], ['How much', 'pay for the bus', 'two lira', 'the price (money)'], ['How many', 'brothers have you got', 'two', 'a number of things'], ['Which', 'bag like', 'the blue one', 'a choice between things'], ['What', 'play at the weekend', 'tennis', 'a thing']];
   var TG = ['When', 'What time', 'How often', 'How']; var WHALL = ['What', 'Where', 'When', 'Why', 'Who', 'How', 'What time', 'How often', 'How much', 'How many'];
   WHQ.forEach(function (w, i) {
-    var s = i % 2 ? L.ALLSUBJ[5 + (i % 3)] : L.ALLSUBJ[2 + (i % 3)]; var aux = s.s3 ? 'does' : 'do'; var sbj = lowS(s.t);
+    var aux = 'do'; var sbj = 'you';
     var stem = /have you got|like$|pay for/.test(w[1]) ? null : '___ ' + aux + ' ' + sbj + ' ' + w[1] + '? ' + L.cap(w[2]) + '.';
     if (/have you got/.test(w[1])) stem = '___ brothers have you got? Two.';
     if (stem) add(4, mcq(WH, stem, w[0], L.take(WHALL.filter(function (z) { return !(TG.indexOf(z) >= 0 && TG.indexOf(w[0]) >= 0) && z !== w[0]; }), 3), '"' + w[0] + '" asks about ' + w[3] + '.'));
@@ -127,21 +127,26 @@
   var TB = 'there is / there are', PR = 'Prepositions of place', CA = 'can / can\'t', IM = 'Imperatives', RM = 'Rooms and furniture', E5 = 'Error correction (there / can)';
   var HOME = ['table', 'chair', 'sofa', 'lamp', 'bed', 'desk', 'mirror', 'carpet', 'shelf', 'window', 'door', 'clock', 'picture', 'plant', 'cooker', 'fridge', 'bath', 'shower', 'armchair', 'cupboard', 'television', 'computer', 'wardrobe', 'bookshelf', 'washing machine', 'dishwasher'];
   var PL5 = ['in the living room', 'in the kitchen', 'in the bedroom', 'in the bathroom', 'in my flat', 'in the house', 'in the classroom', 'in the garden', 'in the room', 'in the office'];
+  var OKP = {
+    table: [1, 0, 4, 5, 9], chair: [0, 1, 2, 4, 5, 6, 9], sofa: [0, 4, 5], lamp: [0, 2, 4, 5, 9], bed: [2, 4, 5], desk: [2, 4, 6, 9, 5], mirror: [2, 3, 4, 5], carpet: [0, 2, 4, 5, 9], shelf: [0, 1, 2, 4, 5, 9], window: [0, 1, 2, 3, 4, 5, 6, 9], door: [0, 1, 2, 3, 4, 5, 6, 9], clock: [0, 1, 4, 5, 6, 9], picture: [0, 2, 4, 5, 6, 9], plant: [0, 4, 5, 6, 7, 9], cooker: [1, 4, 5], fridge: [1, 4, 5], bath: [3, 4, 5], shower: [3, 4, 5], armchair: [0, 4, 5], cupboard: [1, 2, 4, 5], television: [0, 2, 4, 5], computer: [2, 4, 6, 9, 5], wardrobe: [2, 4, 5], bookshelf: [0, 2, 4, 5, 6, 9], 'washing machine': [1, 3, 4, 5], dishwasher: [1, 4, 5]
+  };
   HOME.forEach(function (n, i) {
-    var pl = L.plural(n), pp = PL5[i % PL5.length];
+    var ok = OKP[n] || [0, 4, 5], PLX = ok.map(function (k) { return PL5[k]; });
+    var PLL = { length: PLX.length }; var pick = function (d) { return PLX[(i + d) % PLX.length]; };
+    var pl = L.plural(n), pp = pick(0);
     add(5, mcq(TB, 'There ___ ' + L.art(n) + ' ' + pp + '.', 'is', ['are', 'be', 'has'], 'One thing: There is a / an + noun.'));
-    add(5, mcq(TB, 'There ___ two ' + pl + ' ' + PL5[(i + 3) % PL5.length] + '.', 'are', ['is', 'be', 'has'], 'More than one thing: There are + plural noun.'));
-    add(5, mcq(TB, '___ there ' + L.art(n) + ' ' + PL5[(i + 5) % PL5.length] + '?', 'Is', ['Are', 'Do', 'Does'], 'Question with one thing: Is there a / an...?'));
-    add(5, mcq(TB, '___ there any ' + pl + ' ' + PL5[(i + 7) % PL5.length] + '?', 'Are', ['Is', 'Do', 'Does'], 'Question with many things: Are there any + plural noun...?'));
-    add(5, gap(TB, 'There ___ ' + L.art(n) + ' ' + PL5[(i + 2) % PL5.length] + '. (negative)', ['isn\'t', 'is not'], 'Negative: There isn\'t a / an...'));
-    add(5, gap(TB, 'There ___ any ' + pl + ' ' + PL5[(i + 4) % PL5.length] + '. (negative)', ['aren\'t', 'are not'], 'Negative with plural: There aren\'t any...'));
-    add(5, ord(TB, 'There is ' + L.art(n) + ' ' + PL5[(i + 1) % PL5.length] + ' .', 'There is + a / an + singular noun + place.'));
-    add(5, ord(TB, 'Is there ' + L.art(n) + ' ' + PL5[(i + 6) % PL5.length] + ' ?', 'Question: Is there + a / an + noun + place?'));
+    add(5, mcq(TB, 'There ___ two ' + pl + ' ' + pick(3) + '.', 'are', ['is', 'be', 'has'], 'More than one thing: There are + plural noun.'));
+    add(5, mcq(TB, '___ there ' + L.art(n) + ' ' + pick(5) + '?', 'Is', ['Are', 'Do', 'Does'], 'Question with one thing: Is there a / an...?'));
+    add(5, mcq(TB, '___ there any ' + pl + ' ' + pick(7) + '?', 'Are', ['Is', 'Do', 'Does'], 'Question with many things: Are there any + plural noun...?'));
+    add(5, gap(TB, 'There ___ ' + L.art(n) + ' ' + pick(2) + '. (negative)', ['isn\'t', 'is not'], 'Negative: There isn\'t a / an...'));
+    add(5, gap(TB, 'There ___ any ' + pl + ' ' + pick(4) + '. (negative)', ['aren\'t', 'are not'], 'Negative with plural: There aren\'t any...'));
+    add(5, ord(TB, 'There is ' + L.art(n) + ' ' + pick(1) + ' .', 'There is + a / an + singular noun + place.'));
+    add(5, ord(TB, 'Is there ' + L.art(n) + ' ' + pick(6) + ' ?', 'Question: Is there + a / an + noun + place?'));
     if (i % 2 === 0) add(5, fix(E5, 'There are ' + L.art(n) + ' ' + pp + '.', 'There is ' + L.art(n) + ' ' + pp + '.', 'One thing = There is. Many things = There are.'));
     if (i % 2 === 1) add(5, fix(E5, 'There is two ' + pl + ' ' + pp + '.', 'There are two ' + pl + ' ' + pp + '.', 'One thing = There is. Many things = There are.'));
   });
   var NUMW = ['two', 'three', 'four', 'five', 'six', 'ten'];
-  HOME.forEach(function (n, i) { add(5, mcq(TB, 'There ___ ' + NUMW[i % 6] + ' ' + L.plural(n) + ' in the room.', 'are', ['is', 'am'], 'Two or more things: There are.')); });
+  HOME.forEach(function (n, i) { add(5, mcq(TB, 'There ___ ' + NUMW[i % 6] + ' ' + L.plural(n) + ' in the house.', 'are', ['is', 'am'], 'Two or more things: There are.')); });
   /* prepositions of place */
   var PRE = [['in', 'The cat is ___ the box. (inside)'], ['on', 'The book is ___ the table. (on top)'], ['under', 'The shoes are ___ the bed. (below)'], ['next to', 'The bank is ___ the post office. (beside)'], ['behind', 'The garden is ___ the house. (at the back)'], ['in front of', 'The car is ___ the house. (at the front)'], ['between', 'The cafe is ___ the bank and the school. (in the middle of two)'], ['opposite', 'The park is ___ the library. (on the other side of the street)']];
   var PO = ['the cat', 'the dog', 'the bag', 'the phone', 'the key', 'the book', 'the pen', 'my keys', 'the ball', 'the picture'];
@@ -185,7 +190,7 @@
     add(6, gap(IG, 'Write the -ing form of "' + v + '".', r, '"' + v + '" + -ing = "' + r + '".'));
   });
   var FEEL = [['like', 'likes', 'doesn\'t like'], ['love', 'loves', 'doesn\'t love'], ['hate', 'hates', 'doesn\'t hate']];
-  var lk = []; SUBJ.forEach(function (s) { L.take(VP, 12).forEach(function (v) { lk.push([s, v]); }); }); lk = L.shuf(lk);
+  var lk = []; SUBJ.forEach(function (s) { L.take(VP.filter(function (v) { return !/^(like|love|hate|enjoy|prefer|need|want)$/.test(v[0]); }), 12).forEach(function (v) { lk.push([s, v]); }); }); lk = L.shuf(lk);
   lk.slice(0, 120).forEach(function (x, i) { var s = x[0], v = x[1], f = FEEL[i % 3], verb = s.s3 ? f[1] : f[0]; var tail = v[1].replace(/^(his|her) /, 'my ').replace(/ every morning| at seven| early| at nine| at five| at parties| in the park| in the shower/, ''); add(6, mcq(LK, s.t + ' ' + verb + ' ___ ' + v[1] + '.', L.ing(v[0]), [v[0], 'to ' + v[0], L.s3(v[0])].filter(function (z, k, a) { return a.indexOf(z) === k && z !== L.ing(v[0]); }), 'After like / love / hate use verb + -ing: ' + L.ing(v[0]) + '.')); });
   lk.slice(120, 190).forEach(function (x, i) { var s = x[0], v = x[1], f = FEEL[i % 3], verb = s.s3 ? f[1] : f[0]; add(6, gap(LK, s.t + ' ' + verb + ' ___ ' + v[1] + '. (' + v[0] + ')', L.ing(v[0]), 'like / love / hate + verb + -ing.')); });
   lk.slice(190, 240).forEach(function (x, i) { var s = x[0], v = x[1], f = FEEL[i % 3], verb = s.s3 ? f[1] : f[0]; add(6, ord(LK, s.t + ' ' + verb + ' ' + L.ing(v[0]) + ' ' + v[1] + ' .', 'Order: subject + like / love / hate + verb-ing + the rest.')); });

@@ -117,7 +117,7 @@
 
   /* ---------- UNIT 2 ---------- */
   var PA = 'Possessive adjectives', PS = 'Possessive \'s', HG = 'have got', FM = 'Family words', DP = 'Describing people', ER2 = 'Error correction (have got)';
-  var THINGS = ['book', 'bag', 'phone', 'car', 'house', 'flat', 'dog', 'cat', 'pen', 'key', 'room', 'bike', 'watch', 'laptop', 'friend', 'teacher', 'name', 'job', 'school', 'family', 'brother', 'sister', 'mother', 'father', 'idea', 'garden', 'kitchen', 'bag', 'coat', 'hat'];
+  var THINGS = ['book', 'bag', 'phone', 'car', 'house', 'flat', 'pen', 'key', 'bike', 'watch', 'laptop', 'coat', 'hat', 'dog', 'cat'];
   var OWN = [['I', 'my', 'I'], ['you', 'your', 'You'], ['he', 'his', 'He'], ['she', 'her', 'She'], ['we', 'our', 'We'], ['they', 'their', 'They']];
   THINGS.forEach(function (t, i) {
     var o = OWN[i % 6], o2 = OWN[(i + 2) % 6];
@@ -133,7 +133,7 @@
     if (!s.pron) return;
   });
   /* possessive adjective from named people */
-  L.PEOPLE.forEach(function (p, i) { if (p.amb) return; THINGS.slice(i, i + 4).forEach(function (t) {
+  L.PEOPLE.forEach(function (p, i) { if (p.amb || /cat|dogs/.test(p.t)) return; THINGS.slice(i, i + 4).forEach(function (t) {
     var pos = p.pron === 'she' ? 'Her' : (p.pron === 'he' ? 'His' : (p.pron === 'it' ? 'Its' : 'Their')), v = p.pl ? 'have' : 'has';
     GEN[2].push(mcq(PA, p.t + ' ' + v + ' ' + L.art(t) + '. ___ ' + t + ' is old.', pos, ['My', 'Your', 'His', 'Her', 'Our', 'Their', 'Its'].filter(function (z) { return z !== pos; }).slice(0, 3), '"' + p.t + '" = ' + p.pron + ', so we use "' + pos.toLowerCase() + '".'));
   }); });
@@ -149,8 +149,8 @@
     GEN[2].push(mcq(PS, 'the ' + t + 's of ' + o[0] + ' = ___ ' + t + 's', o[1], wr.slice(0, 3), o[0] === 'the children' ? '"children" is an irregular plural without -s, so we add \'s.' : 'Plural owner that ends in -s: add only an apostrophe (\').'));
   });
   /* have got */
-  var HGOBJ = ['a car', 'a new phone', 'a big house', 'two brothers', 'a sister', 'a dog', 'brown eyes', 'long hair', 'a small flat', 'three children', 'a laptop', 'a bike', 'a green bag', 'a cat', 'an umbrella', 'a good idea'];
-  var hgc = []; SUBJ.forEach(function (s) { HGOBJ.forEach(function (o) { hgc.push([s, o]); }); });
+  var HGOBJ = ['a car', 'a new phone', 'a big house', 'a small flat', 'a laptop', 'a bike', 'a green bag', 'a red bike', 'a new bag', 'a blue car', 'brown eyes', 'long hair', 'an old watch', 'two bikes'];
+  var hgc = []; SUBJ.forEach(function (s) { if (/^(It|The cat|The dogs)$/.test(s.t) && false) return; HGOBJ.forEach(function (o) { if (/^(It|The cat|The dogs)$/.test(s.t) && !/eyes|hair/.test(o)) return; hgc.push([s, o]); }); });
   var hh = L.shuf(hgc);
   hh.slice(0, 120).forEach(function (x) { var s = x[0], o = x[1]; GEN[2].push(mcq(HG, s.t + ' ___ ' + o + '.', s.has + ' got', [(s.has === 'has' ? 'have' : 'has') + ' got', s.has === 'has' ? 'is got' : 'am got', s.has === 'has' ? 'have' : 'has'], s.has === 'has' ? 'Use "has got" with he, she, it and one person.' : 'Use "have got" with I, you, we, they and more than one person.')); });
   hh.slice(120, 190).forEach(function (x) { var s = x[0], o = x[1]; GEN[2].push(gap(HG, s.t + ' ___ ' + o + '. (negative)', s.has === 'has' ? ['hasn\'t got', 'has not got'] : ['haven\'t got', 'have not got'], 'Negative: ' + (s.has === 'has' ? 'hasn\'t got' : 'haven\'t got') + '.')); });
