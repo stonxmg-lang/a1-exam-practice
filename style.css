@@ -146,3 +146,5 @@ a.btn.big:hover{text-decoration:none}
 .bp{font-size:15px;min-width:42px;text-align:right}
 @media(max-width:700px){.ugrid{grid-template-columns:1fr 1fr}.lgrid{grid-template-columns:1fr}}
 @media(max-width:420px){.ugrid{grid-template-columns:1fr}}
+.qbtns{justify-content:center;margin-top:20px}
+.btn.chk{min-width:240px;padding:14px 32px;font-size:18px;justify-content:center}

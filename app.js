@@ -300,6 +300,7 @@ views.review = function () {
 };
 
 /* ---------- quiz screen ---------- */
+var autoT = null;
 views.quiz = function () {
   var r = S.run;
   if (!r) { location.hash = '#/'; return; }
@@ -342,9 +343,9 @@ views.quiz = function () {
       (ok ? '' : 'Correct answer: <b style="display:inline">' + esc(nice(correctOf(q))) + '</b><br>') + esc(q.e || '') + '</div>';
   }
   var canCheck = q.t === 'ord' ? q.placed.length > 0 : (q.t === 'match' ? Object.keys(q.map).length === q.pairs.length : (q.sel !== null && String(q.sel).trim() !== ''));
-  var btn = q.done ? '<button class="btn pri" id="nx">' + (r.i === r.qs.length - 1 ? 'See results' : 'Next') + '</button>' : '<button class="btn pri" id="ck"' + (canCheck ? '' : ' disabled') + '>Check</button>';
+  var btn = q.done ? '' : '<button class="btn pri chk" id="ck"' + (canCheck ? '' : ' disabled') + '>Check</button>';
   var fin = r.long && r.items.length > 0 ? '<button class="btn" id="fn">Finish now (' + r.items.length + ' answered)</button>' : '';
-  app.innerHTML = head + body + fb + '<div class="btns">' + btn + fin + '</div>';
+  app.innerHTML = head + body + fb + '<div class="btns qbtns">' + btn + fin + '</div>';
 
   var pl = document.getElementById('pl'); if (pl) { pl.onclick = function () { play(q.au, 1); }; document.getElementById('ps').onclick = function () { play(q.au, 0.7); }; if (!q.done && !q.auto) { q.auto = true; setTimeout(function () { play(q.au, 1); }, 250); } }
   app.querySelectorAll('.opt').forEach(function (b) { b.onclick = function () { if (q.done) return; q.sel = q.opts[+b.getAttribute('data-i')]; views.quiz(); }; });
@@ -363,8 +364,7 @@ views.quiz = function () {
     app.querySelectorAll('.mb[data-r]').forEach(function (b) { b.onclick = function () { var j = +b.getAttribute('data-r'); if (q.pl == null) return; Object.keys(q.map).forEach(function (k) { if (q.map[k] === j) delete q.map[k]; }); q.map[q.pl] = j; q.pl = null; views.quiz(); }; });
   }
   var ck = document.getElementById('ck'); if (ck) ck.onclick = check;
-  var nx = document.getElementById('nx'); if (nx) nx.onclick = function () { r.i++; views.quiz(); };
-  var fn = document.getElementById('fn'); if (fn) fn.onclick = function () { if (confirm('Finish now and see your score for the ' + r.items.length + ' questions you answered?')) finish(); };
+    var fn = document.getElementById('fn'); if (fn) fn.onclick = function () { if (confirm('Finish now and see your score for the ' + r.items.length + ' questions you answered?')) finish(); };
   function check() {
     if (q.done) return;
     q.done = true;
@@ -372,6 +372,8 @@ views.quiz = function () {
     var item = { id: q.id, label: q.label, tp: q.tp, q: promptOf(q), given: nice(givenOf(q)), correct: nice(correctOf(q)), ok: ok, e: q.e };
     r.items.push(item); S.log.push(item); S.status[q.id] = ok;
     views.quiz();
+    clearTimeout(autoT);
+    autoT = setTimeout(function () { if (S.run === r && r.qs[r.i] === q && location.hash === '#/quiz') { r.i++; views.quiz(); } }, ok ? 1200 : 2800);
   }
 };
 
